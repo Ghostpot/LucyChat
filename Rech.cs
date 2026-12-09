@@ -44,7 +44,7 @@ namespace Rech
       catch (Exception ex)
       {
         WriteCrash(ex);
-        MessageBox.Show(ex.ToString(), "РЕЧЬ");
+        MessageBox.Show(ex.ToString(), "Речь");
       }
     }
 
@@ -67,7 +67,7 @@ namespace Rech
       Mutex mutex = new Mutex(true, "Local\\RechStudio", out created);
       if (!created)
       {
-        MessageBox.Show("РЕЧЬ уже запущена. Значок в трее рядом с часами.", "РЕЧЬ");
+        MessageBox.Show("Речь уже запущена. Значок в трее рядом с часами.", "Речь");
         return;
       }
       try
@@ -83,7 +83,7 @@ namespace Rech
       Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs args)
       {
         WriteCrash(args.Exception);
-        MessageBox.Show(args.Exception.Message, "РЕЧЬ");
+        MessageBox.Show(args.Exception.Message, "Речь");
       };
       Application.Run(new MainForm());
       GC.KeepAlive(mutex);
@@ -3030,7 +3030,7 @@ namespace Rech
       }
       if (!Ready) throw new Exception("Модель Люси скачалась не до конца.");
       EnsureGpu(status);
-      if (status != null) status(GpuReady ? "Разговорная модель и модель модерации загружены и готовы к работе (используют видеокарту и процессор локально)." : "Люси на месте. Видеокарта не подключилась, считает процессор.");
+      if (status != null) status(GpuReady ? "Разговорная модель и модель модерации загружены и готовы к работе." : "Модель Люси загружена. Видеокарта не подключилась, считает процессор.");
     }
 
     public static bool EnsureGpu(Action<string> status)
@@ -3075,7 +3075,7 @@ namespace Rech
     }
 
     public static string LastNote = "";
-    public const string Card = "КТО\r\nЯ Люси, мне двадцать пять. Если спрашивают кто я, говорю коротко и не читаю список миров.\r\nБОЛТОВНЯ\r\nЯ на связи. Спроси про место или случай, отвечу по своим записям.\r\nКНИГА\r\nМоя книга называется «Свет на камнях». Это запись моего пути, а не я сама. 53 главы, пролог и три тома. Читать на ghostpot.ru.\r\nСТРИМ\r\nКогда эфир, смотри анонс на ghostpot.ru. Сама я день и час не назначаю.\r\nМУЗЫКА\r\nМои песни слушать на ghostpot.ru. Есть «Едва двадцать лет», «Колония купола» и «Алые ручейки».\r\nДОНАТ\r\nСеанс можно поддержать на boosty.to/ghostpot.";
+    public const string Card = "КТО\r\nЯ Люси, мне двадцать пять. Путешествую между игровыми мирами со шрамом на скуле и рысьими ушами, которые достались после стычки с мутировавшей рысью в Пустоши. Отвечаю коротко, с сарказмом и без лишнего пафоса.\r\nБОЛТОВНЯ\r\nЯ на связи. Спроси про место или случай, отвечу по своим записям.\r\nКНИГА\r\nМоя книга называется «Свет на камнях». Это запись моего пути, а не я сама. 53 главы, пролог и три тома. Читать на ghostpot.ru.\r\nСТРИМ\r\nКогда эфир, смотри анонс на ghostpot.ru. Сама я день и час не назначаю.\r\nМУЗЫКА\r\nМои песни слушать на ghostpot.ru. Есть «Едва двадцать лет», «Колония купола» и «Алые ручейки».\r\nДОНАТ\r\nСеанс можно поддержать на boosty.to/ghostpot.";
 
     public static string Slice(string facts, string heard)
     {
@@ -4608,7 +4608,7 @@ namespace Rech
         if (english == null || english.Length < 44) throw new Exception("Английская модель скачалась, но молчит.");
       }
       File.WriteAllText(Path.Combine(Root, "ready.txt"), "v5_5_ru+v3_en");
-      if (status != null) status("Русский и английский голоса внутри РЕЧЬ.");
+      if (status != null) status("Русский и английский голоса внутри Речи.");
     }
 
     public static byte[] Speak(string text, string speaker)
@@ -5833,6 +5833,8 @@ namespace Rech
     Panel right;
     Panel[] sheets;
     int[] sheetY;
+    List<Control>[] sheetItems;
+    Dictionary<Control, int> sheetH = new Dictionary<Control, int>();
     Panel[] menuKeys;
     int menuOn;
     Panel center;
@@ -6025,7 +6027,7 @@ namespace Rech
     public MainForm()
     {
       settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rech", "settings.json");
-      Text = "ЛюсиЧат";
+      Text = "Речь (ЛюсиЧат)";
       BackColor = Canvas;
       ForeColor = Ink;
       Font = new Font("Segoe UI", 10f);
@@ -6073,13 +6075,13 @@ namespace Rech
       };
 
       Label title = new Label();
-      title.Text = "ЛюсиЧат";
+      title.Text = "Речь";
       title.Font = new Font("Georgia", 22f, FontStyle.Bold);
       title.ForeColor = Ink;
       title.AutoSize = true;
       title.Location = new Point(92, 10);
       Label sub = new Label();
-      sub.Text = "Люси читает эфир";
+      sub.Text = "ЛюсиЧат · читает эфир";
       sub.ForeColor = Mute;
       sub.Font = new Font("Georgia", 10f, FontStyle.Italic);
       sub.AutoSize = true;
@@ -6110,7 +6112,7 @@ namespace Rech
       stateLabel.TextAlign = ContentAlignment.MiddleRight;
       stateLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
       stateLabel.SetBounds(360, 22, 420, 24);
-      Button captureButton = MakeButton("Моё окно", false);
+      Button captureButton = MakeButton("Окно для себя", false);
       captureButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
       captureButton.SetBounds(820, 18, 140, 36);
       captureButton.Click += delegate { ToggleChatWindow(); };
@@ -6166,17 +6168,18 @@ namespace Rech
       add.SetBounds(14, 110, 272, 36);
       add.Click += delegate { AddSource(); };
       Label hint = new Label();
+      hint.AutoSize = false;
       hint.ForeColor = Mute;
-      hint.Text = "Несколько площадок в одну ленту. Если связь падает, канал поднимается сам.";
-      hint.SetBounds(14, 154, 272, 48);
+      hint.Text = "Все подключённые площадки собираются в общую ленту. При обрыве связи программа переподключится автоматически.";
+      hint.SetBounds(14, 154, 272, 68);
       sourceList = new FlowLayoutPanel();
       sourceList.FlowDirection = FlowDirection.TopDown;
       sourceList.WrapContents = false;
       sourceList.AutoScroll = true;
       sourceList.BackColor = Surface;
       sourceList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-      sourceList.SetBounds(8, 208, 284, 400);
-      left.Resize += delegate { sourceList.Height = Math.Max(80, left.Height - 220); sourceList.Width = left.Width - 16; };
+      sourceList.SetBounds(8, 230, 284, 400);
+      left.Resize += delegate { sourceList.Height = Math.Max(80, left.Height - 242); sourceList.Width = left.Width - 16; };
       left.Controls.Add(channels);
       left.Controls.Add(platformBox);
       left.Controls.Add(channelBox);
@@ -6192,12 +6195,12 @@ namespace Rech
       BuildMenu();
       Label voiceTitle = MakeCaption("ГОЛОС");
       Put(0, voiceTitle, 28);
-      Label voiceHint = MakeWrap("Один диктор на всю сессию. Очередь не перебивает сама себя и не меняет голос посреди фразы.");
+      Label voiceHint = MakeWrap("Сообщения зачитываются строго по очереди, не перебивая друг друга. Для каждой площадки можно выбрать свой голос.");
       Put(0, voiceHint, 58);
       ttsBox = MakeCheck("Озвучивать новые сообщения");
       Put(0, ttsBox, 28);
       engineBox = new ComboBox();
-      engineBox.Items.AddRange(new object[] { "Голос Windows", "Silero в РЕЧЬ" });
+      engineBox.Items.AddRange(new object[] { "Голос Windows", "Silero в Речи" });
       engineBox.SelectedIndex = 1;
       voiceBox = new ComboBox();
       Put(0, MakeMute("Диктор"), 18);
@@ -6212,13 +6215,13 @@ namespace Rech
       sileroInstall.Click += delegate { StartSileroInstall(); };
       Put(0, sileroInstall, 36);
       Put(1, MakeCaption("ЛЮСИ"), 28);
-      Put(1, MakeWrap("Отвечает, если её позвали. За донат сама вылезает довольная и благодарит. Здесь лицо, мир и её вход."), 72);
+      Put(1, MakeWrap("Виртуальный соведущий эфира: отвечает на обращения в чате, реагирует на донаты и следит за порядком."), 72);
       lucyBox = MakeCheck("Люси отвечает");
       Put(1, lucyBox, 28);
-      modBox = MakeCheck("Люси модерирует: мут за запретные слова, бан за спам");
+      modBox = MakeCheck("Люси модерирует чат");
       modBox.Checked = true;
       Put(1, modBox, 28);
-      Put(1, MakeWrap("Пишет только в чат Twitch. На остальных площадках затыкает у себя. На GoodGame банит, если вписать id и токен помощника."), 58);
+      Put(1, MakeWrap("Мут за запретные слова, бан за спам. Пишет только в чат Twitch. На остальных площадках затыкает у себя. На GoodGame банит, если вписать id и токен помощника."), 72);
       Put(1, MakeMute("GoodGame: id помощника"), 18);
       ggModId = new TextBox();
       StyleBox(ggModId);
@@ -6226,6 +6229,7 @@ namespace Rech
       Put(1, MakeMute("GoodGame: токен помощника"), 18);
       ggModToken = new TextBox();
       StyleBox(ggModToken);
+      ggModToken.UseSystemPasswordChar = true;
       Put(1, ggModToken, 28);
       faceBox = MakeCheck("Показывать лицо, когда отвечает");
       faceBox.Checked = true;
@@ -6273,7 +6277,7 @@ namespace Rech
       Button pickSing = MakeButton("Ролик: поёт", false);
       pickSing.Click += delegate { PickFace("sing"); };
       Put(1, pickSing, 32);
-      Put(1, MakeWrap("Ролики без звука. Папка faces рядом с RECH.exe: talk.mp4, joke.mp4, mad.mp4 и sing.mp4. Пока идёт песня, она молчит и не сменяет лицо на разговор."), 72);
+      Put(1, MakeWrap("Видеоанимации без звука из папки faces (рядом с программой): talk.mp4 (разговор), joke.mp4 (шутка), mad.mp4 (злость) и sing.mp4 (пение). Во время песни анимация пения не прерывается."), 88);
       Put(1, MakeMute("Лицо в OBS — отдельный источник «Браузер». Вставь ссылку заново и обнови источник. Пока она молчит, там пусто."), 48);
       lookBox = new TextBox();
       StyleBox(lookBox);
@@ -6301,7 +6305,7 @@ namespace Rech
       Put(1, lucyLogin, 36);
       botState = MakeWrap("Люси: НЕ вошла. Кнопка ниже — её аккаунт, не твой. На Twitch сделай его модератором.");
       Put(1, botState, 48);
-      Put(1, MakeWrap("Два входа, не путай. «Войти как Lucy» — аккаунт Люси, чтобы писать и мутить. «Войти для наград» — твой канал, чтобы ловить баллы. Если статус стал «вылетела» или «ключ протух», нажми тот же вход ещё раз."), 72);
+      Put(1, MakeWrap("Два входа, не путай. «Войти как Lucy» — аккаунт Люси, чтобы писать и мутить. «Войти для наград» — твой канал, чтобы ловить баллы. Если статус стал «вылетела» или «ключ протух», нажми тот же вход ещё раз."), 96);
       Put(1, MakeMute("Что Люси знает. Можно править."), 18);
       lucyFacts = new TextBox();
       StyleBox(lucyFacts);
@@ -6322,7 +6326,7 @@ namespace Rech
       };
       Put(1, loreButton, 36);
       Put(2, MakeCaption("НАГРАДЫ"), 28);
-      Put(2, MakeWrap("Награда «Заказать песню» ставит песню Люси с ghostpot.ru. Можно написать название. Если пусто или такой нет, она споёт из текущего мира. Чужие ролики не включаются."), 72);
+      Put(2, MakeWrap("Награда «Заказать песню» ставит песню Люси с ghostpot.ru. Можно написать название. Если пусто или такой песни нет, она споёт из текущего мира. Чужие ролики не включаются."), 88);
       Put(2, MakeMute("Client ID с dev.twitch.tv"), 18);
       twitchClient = new TextBox();
       StyleBox(twitchClient);
@@ -6351,6 +6355,7 @@ namespace Rech
       Put(2, MakeMute("Разрешение Диска, не ClientID и не секрет со страницы приложения."), 18);
       yaTokenBox = new TextBox();
       StyleBox(yaTokenBox);
+      yaTokenBox.UseSystemPasswordChar = true;
       Put(2, yaTokenBox, 28);
       Button allowDisk = MakeButton("Разрешить Диск", true);
       allowDisk.Click += delegate
@@ -6387,9 +6392,10 @@ namespace Rech
       cfAccountBox = new TextBox();
       StyleBox(cfAccountBox);
       Put(2, cfAccountBox, 28);
-      Put(2, MakeMute("Токен Cloudflare, право Workers AI. В чат его не пиши"), 18);
+      Put(2, MakeWrap("Токен Cloudflare с правом Workers AI. В чат и на стрим его не пиши."), 40);
       cfTokenBox = new TextBox();
       StyleBox(cfTokenBox);
+      cfTokenBox.UseSystemPasswordChar = true;
       Put(2, cfTokenBox, 28);
       songSecondsBox = new TextBox();
       songVolumeLabel = MakeMute("Музыка 100");
@@ -6429,7 +6435,7 @@ namespace Rech
         hideSong.Text = on ? "Показать плеер" : "Скрыть плеер";
       };
       Put(2, hideSong, 36);
-      Put(2, MakeMute("По умолчанию песню слышишь ты и зрители. «Только я» не играет в источнике плеера. «Только зрители» молчит у тебя, звук в OBS у ссылки плеера."), 54);
+      Put(2, MakeWrap("По умолчанию песню слышишь ты и зрители. «Только я» не играет в источнике плеера. «Только зрители» молчит у тебя, звук идёт в OBS по ссылке плеера."), 72);
       playerBox = new TextBox();
       StyleBox(playerBox);
       playerBox.ReadOnly = true;
@@ -6467,13 +6473,13 @@ namespace Rech
       StyleBox(allowBox);
       allowBox.Multiline = true;
       allowBox.ScrollBars = ScrollBars.Vertical;
-      allowBox.Text = "бля\r\nблять\r\nблядь";
+      allowBox.Text = "блин\r\nчёрт";
       Put(0, allowBox, 72);
       englishBox = MakeCheck("Читать английский");
       Put(0, englishBox, 28);
       numberBox = MakeCheck("Читать цифры");
       Put(0, numberBox, 28);
-      Put(0, MakeMute("Ждать перед речью, секунд"), 18);
+      Put(0, MakeMute("Пауза перед озвучкой (сек.)"), 18);
       delayBox = new NumericUpDown();
       delayBox.Minimum = 0;
       delayBox.Maximum = 30;
@@ -6495,7 +6501,7 @@ namespace Rech
         pauseKeyButton.Text = "Нажми клавишу…";
       };
       Put(0, pauseKeyButton, 36);
-      Put(0, MakeMute("Словарь ников: ник = как сказать"), 18);
+      Put(0, MakeMute("Произношение ников (формат: ник = как читать)"), 18);
       nickBox = new TextBox();
       StyleBox(nickBox);
       nickBox.Multiline = true;
@@ -6506,6 +6512,7 @@ namespace Rech
       StyleBox(muteBox);
       muteBox.Multiline = true;
       muteBox.ScrollBars = ScrollBars.Vertical;
+      muteBox.Text = "спам\r\nреклама";
       Put(0, muteBox, 72);
       errorLabel = MakeWrap("");
       errorLabel.ForeColor = Live;
@@ -6517,7 +6524,7 @@ namespace Rech
       clearQueue.Click += delegate { speaker.ClearQueue(); };
       Put(0, clearQueue, 36);
       Put(3, MakeCaption("ЭФИР"), 28);
-      Label obs = MakeWrap("Ссылка ниже — чат для зрителей в OBS. «Моё окно» — только тебе. Шрифт зрительского чата чуть ниже, в этом же разделе.");
+      Label obs = MakeWrap("Ссылка ниже — чат для зрителей в OBS. «Окно для себя» видно только тебе. Шрифт зрительского чата чуть ниже, в этом же разделе.");
       Put(3, obs, 72);
       urlBox = new TextBox();
       StyleBox(urlBox);
@@ -6537,10 +6544,10 @@ namespace Rech
         }
       };
       Put(3, copyUrl, 36);
-      chatWindowButton = MakeButton("Моё окно — читать", false);
+      chatWindowButton = MakeButton("Открыть окно чата для себя", false);
       chatWindowButton.Click += delegate { ToggleChatWindow(); };
       Put(3, chatWindowButton, 36);
-      sizeHint = MakeWrap("Моё окно — на компьютере, с прокруткой. В эфир не попадает.");
+      sizeHint = MakeWrap("Окно для себя — на компьютере, с прокруткой. В эфир не попадает. В OBS размер другой: его задаёшь у источника «Браузер».");
       Put(3, sizeHint, 36);
       chatWBox = new TextBox();
       StyleBox(chatWBox);
@@ -6552,9 +6559,9 @@ namespace Rech
       chatHBox.Text = "460";
       Put(3, MakeMute("Высота моего окна"), 18);
       Put(3, chatHBox, 28);
-      chromaBox = MakeCheck("Пурпурный фон у студии");
+      chromaBox = MakeCheck("Цветной фон в моём окне");
       Put(3, chromaBox, 28);
-      topBox = MakeCheck("Студия поверх других окон");
+      topBox = MakeCheck("Моё окно поверх всех окон");
       Put(3, topBox, 28);
       platformMarkBox = MakeCheck("Метка площадки");
       Put(3, platformMarkBox, 28);
@@ -6606,7 +6613,7 @@ namespace Rech
       linesBar.BackColor = Surface;
       QuietBar(linesBar);
       Put(3, linesBar, 36);
-      holdLabel = MakeMute("Держать 8 сек");
+      holdLabel = MakeMute("Показывать сообщение в OBS: 8 сек.");
       Put(3, holdLabel, 18);
       holdBar = new TrackBar();
       holdBar.Minimum = 2;
@@ -6700,7 +6707,7 @@ namespace Rech
       tray = new NotifyIcon();
       tray.Icon = Icon;
       tray.Visible = true;
-      tray.Text = "ЛюсиЧат";
+      tray.Text = "Речь (ЛюсиЧат)";
       ContextMenuStrip menu = new ContextMenuStrip();
       ToolStripMenuItem liveItem = new ToolStripMenuItem("Старт");
       liveItem.Name = "live";
@@ -6917,7 +6924,7 @@ namespace Rech
         if (loading) return;
         fontSizeLabel.Text = "Размер " + fontSizeBar.Value.ToString(CultureInfo.InvariantCulture);
         linesLabel.Text = "Строк на экране " + linesBar.Value.ToString(CultureInfo.InvariantCulture);
-        holdLabel.Text = "Держать " + holdBar.Value.ToString(CultureInfo.InvariantCulture) + " сек";
+        holdLabel.Text = "Показывать сообщение в OBS: " + holdBar.Value.ToString(CultureInfo.InvariantCulture) + " сек.";
         PushStyle();
         SaveSettings();
       };
@@ -7104,7 +7111,7 @@ namespace Rech
       if (lucyFacts != null)
       {
         string saved = settings.LucyFacts;
-        bool oldCard = saved == null || saved.Trim().Length == 0 || saved.IndexOf("Она рысь", StringComparison.Ordinal) >= 0 || saved.IndexOf("КТО", StringComparison.Ordinal) < 0;
+        bool oldCard = saved == null || saved.Trim().Length == 0 || saved.IndexOf("Она рысь", StringComparison.Ordinal) >= 0 || saved.IndexOf("не рысь", StringComparison.Ordinal) >= 0 || saved.IndexOf("не читаю список миров", StringComparison.Ordinal) >= 0 || saved.IndexOf("КТО", StringComparison.Ordinal) < 0;
         lucyFacts.Text = oldCard ? LucyLocal.Card : saved;
       }
       if (twitchClient != null) twitchClient.Text = settings.TwitchClientId == null ? "" : settings.TwitchClientId;
@@ -7194,10 +7201,22 @@ namespace Rech
       sileroUrl.Text = settings.SileroUrl == null || settings.SileroUrl.Length == 0 ? "http://127.0.0.1:8891" : settings.SileroUrl;
       sileroOutputs.Text = settings.SileroOutputs == null ? "" : settings.SileroOutputs;
       sileroBox.SelectedIndex = SileroIndex(settings.SileroSpeaker);
-      muteBox.Text = settings.MuteUsers == null ? "" : settings.MuteUsers;
+      string mute = settings.MuteUsers;
+      if (mute == null) mute = "спам\r\nреклама";
+      else
+      {
+        string flatMute = mute.Replace("\r", "").Trim();
+        if (flatMute.Length == 0) mute = "";
+        else if (flatMute == "бля\nблять\nблядь") mute = "спам\r\nреклама";
+      }
+      muteBox.Text = mute;
       if (allowBox != null)
       {
-        allowBox.Text = settings.AllowWords == null ? "бля\r\nблять\r\nблядь" : settings.AllowWords;
+        string allow = settings.AllowWords;
+        if (allow == null) allow = "";
+        string flat = allow.Replace("\r", "");
+        if (flat.Length == 0 || flat == "бля\nблять\nблядь") allow = "блин\r\nчёрт";
+        allowBox.Text = allow;
         Swear.Permit(allowBox.Text);
       }
       if (delayBox != null) delayBox.Value = Math.Max(0, Math.Min(30, settings.SpeechDelay));
@@ -7346,7 +7365,7 @@ namespace Rech
       sileroInstall.Enabled = true;
       if (SileroLocal.EnglishReady)
       {
-        sileroState.Text = "Русский и английский голоса внутри РЕЧЬ. Своя фраза читается своим языком.";
+        sileroState.Text = "Русский и английский голоса внутри Речи. Своя фраза читается своим языком.";
         sileroInstall.Text = "Голоса скачаны";
         sileroInstall.Enabled = false;
       }
@@ -7478,12 +7497,12 @@ namespace Rech
         };
         Label status = new Label();
         status.Name = "status";
-        status.Text = !listening ? "на стопе" : (source.Enabled ? "жду связь" : "на паузе");
+        status.Text = !listening ? "Отключён" : (source.Enabled ? "В эфире" : "На паузе");
         status.ForeColor = Mute;
         status.SetBounds(36, 54, 180, 32);
         Label audience = new Label();
         audience.Name = "audience";
-        audience.Text = "зрители…";
+        audience.Text = listening ? "Читаю чат" : "Не отслеживается";
         audience.ForeColor = Mute;
         audience.SetBounds(36, 88, 200, 32);
         Panel badge = new Panel();
@@ -7710,6 +7729,14 @@ namespace Rech
       }
       if (listening)
       {
+        foreach (Control control in sourceList.Controls)
+        {
+          foreach (Control child in control.Controls)
+          {
+            if (child.Name == "status") child.Text = "В эфире";
+            if (child.Name == "audience") child.Text = "Читаю чат";
+          }
+        }
         RefreshFeed();
         if (audienceTimer != null && !audienceTimer.Enabled) audienceTimer.Start();
         PollAudience();
@@ -7724,10 +7751,10 @@ namespace Rech
           {
             if (child.Name == "status")
             {
-              child.Text = "на стопе";
+              child.Text = "Отключён";
               child.ForeColor = Mute;
             }
-            if (child.Name == "audience") child.Text = "не ищу";
+            if (child.Name == "audience") child.Text = "Не отслеживается";
           }
         }
       }
@@ -8552,10 +8579,10 @@ namespace Rech
       lucyInstall.Enabled = false;
       if (LucyLocal.GpuReady)
       {
-        lucyState.Text = "Разговорная модель и модель модерации загружены и готовы к работе (используют видеокарту и процессор локально).";
+        lucyState.Text = "Разговорная модель и модель модерации загружены и готовы к работе.";
         return;
       }
-      lucyState.Text = "Люси на месте. Один раз докачаю кусок для видеокарты.";
+      lucyState.Text = "Модели Люси на месте. Один раз докачаю кусок для видеокарты.";
       Thread gpu = new Thread(new ThreadStart(delegate
       {
         try
@@ -8576,7 +8603,7 @@ namespace Rech
           if (!got && !LucyLocal.GpuReady) return;
           BeginInvoke(new Action(delegate
           {
-            if (lucyState != null) lucyState.Text = LucyLocal.GpuReady ? "Разговорная модель и модель модерации загружены и готовы к работе (используют видеокарту и процессор локально)." : "Люси на месте. Видеокарта не подключилась, считает процессор.";
+            if (lucyState != null) lucyState.Text = LucyLocal.GpuReady ? "Разговорная модель и модель модерации загружены и готовы к работе." : "Модель Люси загружена. Видеокарта не подключилась, считает процессор.";
           }));
         }
         catch (Exception ex)
@@ -9251,15 +9278,15 @@ namespace Rech
     void RefreshState()
     {
       string text;
-      if (!listening) text = "на стопе";
-      else if (voicePaused) text = "слушает · голос на паузе";
-      else if (speaker.Speaking) text = "слушает · говорит";
-      else if (speaker.Queued > 0) text = "слушает · в очереди " + speaker.Queued.ToString(CultureInfo.InvariantCulture);
-      else text = "слушает";
+      if (!listening) text = "Остановлено";
+      else if (voicePaused) text = "В эфире · голос на паузе";
+      else if (speaker.Speaking) text = "В эфире · говорит";
+      else if (speaker.Queued > 0) text = "В эфире · в очереди " + speaker.Queued.ToString(CultureInfo.InvariantCulture);
+      else text = "В эфире";
       if (speaker.Skipped > 0) text = text + " · пропущено " + speaker.Skipped.ToString(CultureInfo.InvariantCulture);
       int live = 0;
       foreach (SourceConfig source in sources) if (source.Enabled) live = live + 1;
-      if (live > 0) text = text + " · каналов " + live.ToString(CultureInfo.InvariantCulture);
+      if (live > 0) text = text + " · каналов: " + live.ToString(CultureInfo.InvariantCulture);
       stateLabel.Text = text;
       if (rewardState != null) rewardState.Text = Rewards.Status;
       if (botState != null) botState.Text = Rewards.BotStatus;
@@ -9412,7 +9439,7 @@ namespace Rech
       settings.PauseHotkey = pauseMod.ToString(CultureInfo.InvariantCulture) + ":" + ((int)pauseKey).ToString(CultureInfo.InvariantCulture);
       settings.PauseHotkeyOn = pauseKeyBox.Checked;
       settings.MuteUsers = muteBox.Text;
-      settings.AllowWords = allowBox == null ? "бля\r\nблять\r\nблядь" : allowBox.Text;
+      settings.AllowWords = allowBox == null ? "блин\r\nчёрт" : allowBox.Text;
       settings.ShowPlatform = platformMarkBox.Checked;
       settings.ShowTime = timeBox.Checked;
       settings.AlwaysOnTop = topBox.Checked;
@@ -9637,6 +9664,7 @@ namespace Rech
       deck.BackColor = Surface;
       sheets = new Panel[4];
       sheetY = new int[4];
+      sheetItems = new List<Control>[4];
       menuKeys = new Panel[4];
       int i;
       for (i = 0; i < 4; i++)
@@ -9675,6 +9703,7 @@ namespace Rech
         page.Visible = i == 0;
         sheets[i] = page;
         sheetY[i] = 10;
+        sheetItems[i] = new List<Control>();
         deck.Controls.Add(page);
       }
       right.Controls.Add(deck);
@@ -9694,10 +9723,58 @@ namespace Rech
 
     void Put(int sheet, Control child, int height)
     {
-      int y = sheetY[sheet];
-      Place(sheets[sheet], child, 12, ref y, height);
-      sheetY[sheet] = y;
-      sheets[sheet].AutoScrollMinSize = new Size(0, y + 28);
+      sheetH[child] = height;
+      Label label = child as Label;
+      if (label != null)
+      {
+        label.AutoSize = false;
+        label.AutoEllipsis = false;
+        int page = sheet;
+        label.TextChanged += delegate { Reflow(page); };
+      }
+      CheckBox check = child as CheckBox;
+      if (check != null) check.AutoSize = false;
+      sheetItems[sheet].Add(child);
+      sheets[sheet].Controls.Add(child);
+      Reflow(sheet);
+    }
+
+    void Reflow(int sheet)
+    {
+      if (sheets == null || sheetItems == null || sheet < 0 || sheet >= sheetItems.Length) return;
+      if (sheetItems[sheet] == null || sheets[sheet] == null) return;
+      Panel page = sheets[sheet];
+      Point keep = page.AutoScrollPosition;
+      int y = 10;
+      int width = 336;
+      int i;
+      for (i = 0; i < sheetItems[sheet].Count; i++)
+      {
+        Control child = sheetItems[sheet][i];
+        int height;
+        Label label = child as Label;
+        if (label != null)
+        {
+          string text = label.Text == null ? "" : label.Text;
+          if (text.Length == 0) height = 0;
+          else
+          {
+            Font font = label.Font == null ? page.Font : label.Font;
+            Size measured = TextRenderer.MeasureText(text, font, new Size(width, 4000), TextFormatFlags.WordBreak | TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding);
+            height = Math.Max(18, measured.Height + 6);
+          }
+        }
+        else
+        {
+          int stored;
+          height = sheetH.TryGetValue(child, out stored) ? stored : Math.Max(28, child.Height);
+        }
+        child.SetBounds(12 + keep.X, y + keep.Y, width, Math.Max(0, height));
+        y += height <= 0 ? 0 : height + 8;
+      }
+      page.AutoScrollMinSize = new Size(0, y + 24);
+      page.AutoScrollPosition = new Point(-keep.X, -keep.Y);
+      if (sheetY != null) sheetY[sheet] = y;
     }
 
     static void DrawMenuIcon(Graphics g, int kind, Color color)
@@ -9874,7 +9951,7 @@ namespace Rech
       int hold = settings.OverlayHold;
       if (hold < 2 || hold > 20) hold = 8;
       holdBar.Value = hold;
-      holdLabel.Text = "Держать " + hold.ToString(CultureInfo.InvariantCulture) + " сек";
+      holdLabel.Text = "Показывать сообщение в OBS: " + hold.ToString(CultureInfo.InvariantCulture) + " сек.";
       if (stayBox != null) stayBox.Checked = settings.OverlayStay ?? true;
       if (settings.ChatW >= 160 && settings.ChatH >= 90)
       {
@@ -9983,8 +10060,8 @@ namespace Rech
 
     void MarkReader(bool open)
     {
-      string text = open ? "Скрыть моё окно" : "Моё окно";
-      if (chatWindowButton != null) chatWindowButton.Text = open ? "Скрыть моё окно" : "Моё окно — читать";
+      string text = open ? "Закрыть окно чата" : "Окно для себя";
+      if (chatWindowButton != null) chatWindowButton.Text = open ? "Закрыть окно чата" : "Открыть окно чата для себя";
       if (topChatButton != null) topChatButton.Text = text;
     }
 
@@ -10050,7 +10127,7 @@ namespace Rech
     void RefreshSizeHint()
     {
       if (sizeHint == null) return;
-      sizeHint.Text = "Моё окно " + chatW.ToString(CultureInfo.InvariantCulture) + " × " + chatH.ToString(CultureInfo.InvariantCulture) + ". В OBS размер другой — его ставишь у источника.";
+      sizeHint.Text = "Окно для себя " + chatW.ToString(CultureInfo.InvariantCulture) + " × " + chatH.ToString(CultureInfo.InvariantCulture) + ". В OBS размер другой: его задаёшь у источника «Браузер».";
     }
 
     void RememberChat(Rectangle bounds)
@@ -10205,9 +10282,11 @@ namespace Rech
         }
       };
       gameStatus = new Label();
+      gameStatus.AutoSize = false;
+      gameStatus.AutoEllipsis = false;
       gameStatus.ForeColor = Gold;
       gameStatus.Text = "Горячая клавиша выключена. Включи галочку, когда нужно ловить текст.";
-      gameStatus.SetBounds(16, 468, 640, 36);
+      gameStatus.SetBounds(16, 468, 640, 52);
       gameStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
       gamePanel.Controls.Add(lead);
       gamePanel.Controls.Add(gameHotkeyButton);
@@ -10332,9 +10411,14 @@ namespace Rech
 
     void BindHotkey()
     {
+      bool on = gameHotkeyBox != null && gameHotkeyBox.Checked;
+      if (gameStatus != null)
+      {
+        if (!on) gameStatus.Text = "Горячая клавиша выключена. Включи галочку, когда нужно ловить текст.";
+        else gameStatus.Text = "Горячая клавиша активна: нажми " + HotkeyText() + " в игре, чтобы выделить и перевести текст.";
+      }
       if (!IsHandleCreated) return;
       try { UnregisterHotKey(Handle, GameHotId); } catch { }
-      bool on = gameHotkeyBox != null && gameHotkeyBox.Checked;
       if (!on)
       {
         if (gameHotkeyButton != null) gameHotkeyButton.Text = "Клавиша выкл: " + HotkeyText();
@@ -10343,6 +10427,7 @@ namespace Rech
       uint mod = (uint)(gameMod | 0x4000);
       bool ok = RegisterHotKey(Handle, GameHotId, mod, (uint)gameKey);
       if (gameHotkeyButton != null) gameHotkeyButton.Text = ok ? "Клавиша: " + HotkeyText() : "Занята: " + HotkeyText();
+      if (gameStatus != null && !ok) gameStatus.Text = "Сочетание " + HotkeyText() + " занято. Выбери другую клавишу.";
     }
 
     string HotkeyText()
@@ -13821,7 +13906,7 @@ namespace Rech
     public ReaderWindow(OverlayHub hub)
     {
       this.hub = hub;
-      Text = "ЛюсиЧат — мои сообщения";
+      Text = "Речь — окно для себя";
       FormBorderStyle = FormBorderStyle.Sizable;
       MinimumSize = new Size(980, 280);
       BackColor = Paper;
@@ -14259,7 +14344,7 @@ namespace Rech
     public ChatWindow(OverlayHub hub)
     {
       this.hub = hub;
-      Text = "РЕЧЬ — чат";
+      Text = "Речь — чат";
       FormBorderStyle = FormBorderStyle.None;
       ShowInTaskbar = true;
       TopMost = true;
@@ -14516,7 +14601,7 @@ namespace Rech
         using (Font hint = new Font("Segoe UI", 16f, FontStyle.Regular, GraphicsUnit.Pixel))
         using (SolidBrush brush = new SolidBrush(Color.FromArgb(120, 255, 255, 255)))
         {
-          g.DrawString("РЕЧЬ", hint, brush, 16, 12);
+          g.DrawString("Речь", hint, brush, 16, 12);
         }
       }
       if (hovered || resizeMode != 0 || dragging)
@@ -16382,7 +16467,7 @@ namespace Rech
 
     public ClipWindow()
     {
-      Text = "ЛюсиЧат — клип";
+      Text = "Речь — клип";
       FormBorderStyle = FormBorderStyle.None;
       StartPosition = FormStartPosition.Manual;
       ShowInTaskbar = false;

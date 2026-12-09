@@ -9,12 +9,12 @@
     <StartupObject>Rech.App</StartupObject>
     <AssemblyName>RECH</AssemblyName>
     <RootNamespace>Rech</RootNamespace>
-    <ApplicationTitle>ЛюсиЧат</ApplicationTitle>
-    <Product>ЛюсиЧат</Product>
+    <ApplicationTitle>Речь (ЛюсиЧат)</ApplicationTitle>
+    <Product>Речь (ЛюсиЧат)</Product>
     <Company>Ghostpot</Company>
     <Copyright>Ghostpot — https://ghostpot.ru</Copyright>
     <Description>Люси читает чат эфира</Description>
-    <Version>1.7.55</Version>
+    <Version>1.7.56</Version>
     <ApplicationIcon>lucy.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

@@ -3030,7 +3030,7 @@ namespace Rech
       }
       if (!Ready) throw new Exception("Модель Люси скачалась не до конца.");
       EnsureGpu(status);
-      if (status != null) status(GpuReady ? "Люси на месте. Немного считает видеокарта." : "Люси на месте. Видеокарта не подключилась, считает процессор.");
+      if (status != null) status(GpuReady ? "Разговорная модель и модель модерации загружены и готовы к работе (используют видеокарту и процессор локально)." : "Люси на месте. Видеокарта не подключилась, считает процессор.");
     }
 
     public static bool EnsureGpu(Action<string> status)
@@ -6291,11 +6291,11 @@ namespace Rech
         if (lucyState != null) lucyState.Text = LucyStage.File != null && LucyStage.File.Length > 0 ? "Лицо: " + Path.GetFileName(LucyStage.File) + ". Обнови источник лица в OBS." : (LucyStage.Miss.Length > 0 ? LucyStage.Miss : "Ролика нет.");
       };
       Put(1, tryFace, 32);
-      lucyState = MakeWrap("Если написали «Люси» на любой площадке, она отвечает здесь и пишет в чат Twitch от аккаунта Lucy. Видеокарту не трогает.");
-      Put(1, lucyState, 58);
-      lucyInstall = MakeButton("Скачать Люси", true);
+      lucyInstall = MakeButton("Скачать модели Люси (речь и модерация)", true);
       lucyInstall.Click += delegate { StartLucyInstall(); };
-      Put(1, lucyInstall, 36);
+      Put(1, lucyInstall, 48);
+      lucyState = MakeWrap("Если написали «Люси» на любой площадке, она отвечает здесь и пишет в чат Twitch от аккаунта Lucy. Видеокарту не трогает.");
+      Put(1, lucyState, 76);
       Button lucyLogin = MakeButton("Войти как Lucy — это её аккаунт", true);
       lucyLogin.Click += delegate { Rewards.BeginBotLogin(twitchClient == null ? "" : twitchClient.Text); };
       Put(1, lucyLogin, 36);
@@ -8544,15 +8544,15 @@ namespace Rech
       if (!LucyLocal.Ready)
       {
         lucyState.Text = "Нужна модель поумнее, около 5 ГБ, один раз. Потом чуть-чуть видеокарты, игру не забираю.";
-        lucyInstall.Text = "Скачать Люси";
+        lucyInstall.Text = "Скачать модели Люси (речь и модерация)";
         lucyInstall.Enabled = true;
         return;
       }
-      lucyInstall.Text = "Люси скачана";
+      lucyInstall.Text = "Модели Люси скачаны (речь + модерация)";
       lucyInstall.Enabled = false;
       if (LucyLocal.GpuReady)
       {
-        lucyState.Text = "Люси на месте. Немного считает видеокарта, остальное процессор.";
+        lucyState.Text = "Разговорная модель и модель модерации загружены и готовы к работе (используют видеокарту и процессор локально).";
         return;
       }
       lucyState.Text = "Люси на месте. Один раз докачаю кусок для видеокарты.";
@@ -8576,7 +8576,7 @@ namespace Rech
           if (!got && !LucyLocal.GpuReady) return;
           BeginInvoke(new Action(delegate
           {
-            if (lucyState != null) lucyState.Text = LucyLocal.GpuReady ? "Люси на месте. Немного считает видеокарта, остальное процессор." : "Люси на месте. Видеокарта не подключилась, считает процессор.";
+            if (lucyState != null) lucyState.Text = LucyLocal.GpuReady ? "Разговорная модель и модель модерации загружены и готовы к работе (используют видеокарту и процессор локально)." : "Люси на месте. Видеокарта не подключилась, считает процессор.";
           }));
         }
         catch (Exception ex)

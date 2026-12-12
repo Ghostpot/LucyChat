@@ -3449,11 +3449,13 @@ namespace Rech
     public string Title;
     public string Body;
     public string World;
+    public string Source;
   }
 
   public class LoreFile
   {
     public bool Memory = true;
+    public string SiteDay;
     public List<LorePiece> Pieces = new List<LorePiece>();
     public List<string> Talk = new List<string>();
   }
@@ -3860,6 +3862,78 @@ namespace Rech
       return "";
     }
 
+    public static bool NeedsSite()
+    {
+      Load();
+      lock (gate)
+      {
+        bool any = false;
+        int i;
+        for (i = 0; i < data.Pieces.Count; i++)
+        {
+          if (data.Pieces[i] != null && data.Pieces[i].Source == "site") any = true;
+        }
+        if (!any) return true;
+        DateTime day;
+        if (data.SiteDay == null || !DateTime.TryParseExact(data.SiteDay, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day)) return true;
+        return (DateTime.UtcNow.Date - day.Date).TotalDays >= 14;
+      }
+    }
+
+    public static string PullSite()
+    {
+      string json = Net.GetText("https://ghostpot.ru/lore/lucy.json", CancellationToken.None).GetAwaiter().GetResult();
+      return ImportSite(json);
+    }
+
+    public static string ImportSite(string json)
+    {
+      if (json == null || json.Length < 1000) return "Сайт отдал пустой файл.";
+      JObject obj;
+      try
+      {
+        obj = JObject.Parse(json);
+      }
+      catch
+      {
+        return "Файл с сайта не разобрался.";
+      }
+      JArray list = obj["pieces"] as JArray;
+      if (list == null || list.Count < 10) return "На сайте мало текста.";
+      List<LorePiece> fresh = new List<LorePiece>();
+      int i;
+      for (i = 0; i < list.Count; i++)
+      {
+        JObject item = list[i] as JObject;
+        if (item == null) continue;
+        string body = CleanText((string)item["body"]);
+        if (body.Length < 40) continue;
+        if (body.Length > 200000) body = body.Substring(0, 200000);
+        LorePiece piece = new LorePiece();
+        string title = (string)item["title"];
+        piece.Title = title == null || title.Trim().Length == 0 ? "Сайт" : title.Trim();
+        string world = (string)item["world"];
+        piece.World = world == null ? "" : world.Trim();
+        piece.Body = body;
+        piece.Source = "site";
+        fresh.Add(piece);
+      }
+      if (fresh.Count < 10) return "На сайте мало текста.";
+      Load();
+      lock (gate)
+      {
+        for (i = data.Pieces.Count - 1; i >= 0; i--)
+        {
+          if (data.Pieces[i] != null && data.Pieces[i].Source == "site") data.Pieces.RemoveAt(i);
+        }
+        for (i = 0; i < fresh.Count; i++) data.Pieces.Add(fresh[i]);
+        data.SiteDay = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Rebuild();
+      }
+      Save();
+      return "";
+    }
+
     public static string AddFile(string path)
     {
       string ext = Path.GetExtension(path).ToLowerInvariant();
@@ -4079,6 +4153,30 @@ namespace Rech
       if (!hereZomb && (low.Contains("зомб") || low.Contains("zomboid"))) return "Зомбоид";
       bool hereRanger = prefer != null && (prefer.IndexOf("рейндж", StringComparison.OrdinalIgnoreCase) >= 0 || prefer.IndexOf("ranger", StringComparison.OrdinalIgnoreCase) >= 0);
       if (!hereRanger && (low.Contains("рейндж") || low.Contains("space ranger") || low.Contains("war apart"))) return "Рейнджеры";
+      string[] alias = new string[] {
+        "готик", "Готика",
+        "кальрад", "Кальрадия",
+        "кенши", "Кенши",
+        "фоллаут", "Fallout",
+        "fallout", "Fallout",
+        "пандор", "Пандора",
+        "квейк", "Quake",
+        "quake", "Quake",
+        "сектор", "Сектор Неизвестный",
+        "томб", "Tomb Raider",
+        "tomb", "Tomb Raider",
+        "pathfinder", "Pathfinder",
+        "путискат", "Pathfinder",
+        "изгнан", "Path of Exile",
+        "нью-йорк", "Нью-Йорк",
+        "nolf", "NOLF"
+      };
+      int n;
+      for (n = 0; n + 1 < alias.Length; n += 2)
+      {
+        if (prefer != null && string.Equals(prefer, alias[n + 1], StringComparison.OrdinalIgnoreCase)) continue;
+        if (low.IndexOf(alias[n], StringComparison.Ordinal) >= 0) return alias[n + 1];
+      }
       return "";
     }
 
@@ -4304,7 +4402,7 @@ namespace Rech
       FormClosed += delegate { if (Open == this) Open = null; };
 
       Label lead = new Label();
-      lead.Text = "Сюда книга, песни и гайды. На вопрос она открывает подходящий кусок, а не всю папку. Модель не переучивается и видеокарту не трогает. Короткое «кто ты» по-прежнему берётся из карточки в основном окне.";
+      lead.Text = "Книга, миры и гайды с ghostpot.ru — кнопка «С сайта». На вопрос она открывает подходящий кусок, а не всю папку. Свои файлы можно добавить рядом. Короткое «кто ты» берётся из карточки в основном окне.";
       lead.ForeColor = Color.FromArgb(176, 160, 140);
       lead.SetBounds(20, 16, 680, 72);
 
@@ -4326,6 +4424,39 @@ namespace Rech
         if (files.SelectedIndex < 0) return;
         LucyLore.RemoveAt(files.SelectedIndex);
         Fill();
+      };
+      Button site = Make("С сайта", true);
+      site.SetBounds(364, 328, 160, 36);
+      site.Click += delegate
+      {
+        site.Enabled = false;
+        stat.Text = "Качаю книги и миры с ghostpot.ru…";
+        Thread worker = new Thread(new ThreadStart(delegate
+        {
+          string note = "";
+          try
+          {
+            note = LucyLore.PullSite();
+          }
+          catch (Exception ex)
+          {
+            note = ex.Message == null || ex.Message.Length == 0 ? "Сайт не ответил." : ex.Message;
+          }
+          try
+          {
+            BeginInvoke(new Action(delegate
+            {
+              site.Enabled = true;
+              Fill();
+              if (note.Length > 0) stat.Text = note;
+            }));
+          }
+          catch
+          {
+          }
+        }));
+        worker.IsBackground = true;
+        worker.Start();
       };
 
       memory = new CheckBox();
@@ -4375,6 +4506,7 @@ namespace Rech
       Controls.Add(files);
       Controls.Add(add);
       Controls.Add(drop);
+      Controls.Add(site);
       Controls.Add(memory);
       Controls.Add(forget);
       Controls.Add(stat);
@@ -4393,7 +4525,7 @@ namespace Rech
       int i;
       for (i = 0; i < titles.Count; i++) files.Items.Add(titles[i]);
       if (index >= 0 && index < files.Items.Count) files.SelectedIndex = index;
-      stat.Text = "Кусков в поиске: " + LucyLore.Chunks().ToString(CultureInfo.InvariantCulture) + ". Файлы txt, md, docx. Старый doc лучше сохранить как docx.";
+      stat.Text = "Кусков в поиске: " + LucyLore.Chunks().ToString(CultureInfo.InvariantCulture) + ". Свои файлы: txt, md, docx. Сайт качается сам и кнопкой «С сайта».";
     }
 
     void AddFiles()
@@ -6739,6 +6871,20 @@ namespace Rech
       };
       Wire();
       loading = false;
+      Thread siteLore = new Thread(new ThreadStart(delegate
+      {
+        try
+        {
+          if (!LucyLore.NeedsSite()) return;
+          LucyLore.PullSite();
+        }
+        catch
+        {
+        }
+      }));
+      siteLore.IsBackground = true;
+      siteLore.Name = "LucySite";
+      siteLore.Start();
       Rewards.Line += OnRewardLine;
       Rewards.TokenReady += delegate(string access, string refresh)
       {

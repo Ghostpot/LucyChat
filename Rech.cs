@@ -3882,8 +3882,30 @@ namespace Rech
 
     public static string PullSite()
     {
-      string json = Net.GetText("https://ghostpot.ru/lore/lucy.json", CancellationToken.None).GetAwaiter().GetResult();
-      return ImportSite(json);
+      string[] urls = new string[] {
+        "https://ghostpot.ru/feeds/lucy.json",
+        "https://ghostpot.ru/lore/lucy.json",
+        "https://cdn.jsdelivr.net/gh/Ghostpot/Ghostpot.ru@main/public/lore/lucy.json"
+      };
+      string last = "";
+      int i;
+      for (i = 0; i < urls.Length; i++)
+      {
+        try
+        {
+          string json = Net.GetText(urls[i], CancellationToken.None).GetAwaiter().GetResult();
+          string note = ImportSite(json);
+          if (note.Length == 0) return "";
+          last = note;
+        }
+        catch (Exception ex)
+        {
+          last = ex.Message == null ? "" : ex.Message;
+        }
+      }
+      if (last.IndexOf("404", StringComparison.Ordinal) >= 0) return "Книги на сайте ещё не открылись. Нажми ещё раз через минуту.";
+      if (last.Length == 0) return "Сайт не ответил.";
+      return last;
     }
 
     public static string ImportSite(string json)

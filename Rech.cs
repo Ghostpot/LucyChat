@@ -1391,6 +1391,12 @@ namespace Rech
           string author = authorRecord == null ? "" : Net.S(Net.Get(authorRecord, "displayName"));
           string icons;
           string text = VkText(inner == null ? null : Net.Get(inner, "data"), out icons);
+          if (inner != null && text.IndexOf("ghostpot.ru", StringComparison.OrdinalIgnoreCase) < 0)
+          {
+            string site = SiteIn(inner);
+            if (site.Length > 0) text = text.Length == 0 ? site : text + " " + site;
+          }
+          if (author.Length == 0 && text.IndexOf("ghostpot.ru", StringComparison.OrdinalIgnoreCase) >= 0) author = "Бот";
           if (author.Length == 0 || text.Length == 0) continue;
           string rawId = inner == null ? "" : Net.S(Net.Get(inner, "id"));
           if (rawId.Length == 0) rawId = author + ":" + text.Substring(0, Math.Min(24, text.Length));
@@ -1507,10 +1513,47 @@ namespace Rech
           }
         }
         else if (record.ContainsKey("text")) text.Append(Net.S(record["text"]));
+        string site = SiteIn(record);
+        if (site.Length > 0 && text.ToString().IndexOf("ghostpot.ru", StringComparison.OrdinalIgnoreCase) < 0)
+        {
+          if (text.Length > 0) text.Append(' ');
+          text.Append(site);
+        }
       }
       string combined = Net.Clean(text.ToString());
       icons = EmoteBook.Fit(combined, EmoteBook.Join(urls));
       return combined;
+    }
+
+    static string SiteIn(Dictionary<string, object> record)
+    {
+      if (record == null) return "";
+      foreach (object value in record.Values)
+      {
+        string text = value as string;
+        if (text != null)
+        {
+          Match match = Regex.Match(text, "https?://[^\\s\"']*ghostpot\\.ru[^\\s\"']*", RegexOptions.IgnoreCase);
+          if (match.Success) return match.Value.TrimEnd('.', ',', ';');
+          continue;
+        }
+        Dictionary<string, object> nested = value as Dictionary<string, object>;
+        if (nested != null)
+        {
+          string found = SiteIn(nested);
+          if (found.Length > 0) return found;
+        }
+        IList list = value as IList;
+        if (list == null) continue;
+        foreach (object item in list)
+        {
+          Dictionary<string, object> child = item as Dictionary<string, object>;
+          if (child == null) continue;
+          string found = SiteIn(child);
+          if (found.Length > 0) return found;
+        }
+      }
+      return "";
     }
 
     static string SmileUrl(Dictionary<string, object> record)
@@ -3734,6 +3777,136 @@ namespace Rech
     }
   }
 
+  public class ChatLog
+  {
+    static readonly object gate = new object();
+
+    static string Dir()
+    {
+      string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rech", "logs");
+      Directory.CreateDirectory(dir);
+      return dir;
+    }
+
+    public static void Write(string platform, string author, string text)
+    {
+      if (text == null) return;
+      text = Regex.Replace(text, "\\s+", " ").Trim();
+      if (text.Length == 0) return;
+      if (text.Length > 500) text = text.Substring(0, 500);
+      string name = author == null ? "" : author.Trim();
+      if (name.Length == 0) name = "?";
+      if (name.Length > 48) name = name.Substring(0, 48);
+      string mark = platform == null ? "" : platform.Trim();
+      string line = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture) + "\t" + mark + "\t" + name.Replace("\t", " ") + "\t" + text.Replace("\t", " ");
+      string path = Path.Combine(Dir(), DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".txt");
+      lock (gate)
+      {
+        File.AppendAllText(path, line + "\n", new UTF8Encoding(false));
+      }
+    }
+
+    public static string Recall(string heard)
+    {
+      string[] files;
+      try
+      {
+        files = Directory.GetFiles(Dir(), "*.txt");
+      }
+      catch
+      {
+        return "";
+      }
+      if (files == null || files.Length == 0) return "";
+      Array.Sort(files, StringComparer.Ordinal);
+      int from = files.Length > 45 ? files.Length - 45 : 0;
+      string[] picked = new string[3];
+      int[] pickedScore = new int[3];
+      string[] tail = new string[4];
+      int tailCount = 0;
+      int f;
+      for (f = from; f < files.Length; f++)
+      {
+        string[] lines;
+        try
+        {
+          lines = File.ReadAllLines(files[f], Encoding.UTF8);
+        }
+        catch
+        {
+          continue;
+        }
+        int start = lines.Length > 5000 ? lines.Length - 5000 : 0;
+        int i;
+        for (i = start; i < lines.Length; i++)
+        {
+          string show = Pretty(lines[i]);
+          if (show.Length == 0) continue;
+          if (f == files.Length - 1)
+          {
+            tail[tailCount % 4] = show;
+            tailCount++;
+          }
+          int score = Hit(heard, show);
+          if (score < 2) continue;
+          int slot = 0;
+          int s;
+          for (s = 1; s < 3; s++) if (pickedScore[s] < pickedScore[slot]) slot = s;
+          if (score <= pickedScore[slot]) continue;
+          picked[slot] = show;
+          pickedScore[slot] = score;
+        }
+      }
+      StringBuilder sb = new StringBuilder();
+      int n = tailCount < 4 ? tailCount : 4;
+      int t;
+      for (t = 0; t < n; t++)
+      {
+        string line = tail[(tailCount - n + t) % 4];
+        if (line == null || line.Length == 0) continue;
+        if (sb.Length > 0) sb.Append('\n');
+        sb.Append(line);
+      }
+      int p;
+      for (p = 0; p < 3; p++)
+      {
+        if (picked[p] == null || picked[p].Length == 0) continue;
+        if (sb.ToString().IndexOf(picked[p], StringComparison.Ordinal) >= 0) continue;
+        if (sb.Length > 0) sb.Append('\n');
+        sb.Append(picked[p]);
+      }
+      string all = sb.ToString().Trim();
+      if (all.Length > 700) all = all.Substring(all.Length - 700);
+      return all;
+    }
+
+    static string Pretty(string line)
+    {
+      if (line == null) return "";
+      string[] part = line.Split('\t');
+      if (part.Length < 4) return "";
+      string name = part[2].Trim();
+      string text = part[3].Trim();
+      if (text.Length == 0) return "";
+      if (name.Length == 0) name = "?";
+      return name + ": " + text;
+    }
+
+    static int Hit(string heard, string line)
+    {
+      if (heard == null || line == null) return 0;
+      string low = line.ToLowerInvariant();
+      int score = 0;
+      foreach (Match match in Regex.Matches(heard.ToLowerInvariant(), "[а-яёa-z0-9]{4,}"))
+      {
+        string word = match.Value;
+        if (word == "люси" || word == "lucy" || word == "это" || word == "что" || word == "как" || word == "меня" || word == "тебя" || word == "про") continue;
+        if (low.IndexOf(word, StringComparison.Ordinal) >= 0) score += word.Length >= 6 ? 2 : 1;
+      }
+      return score;
+    }
+  }
+
   public class LucyLore
   {
     static readonly object gate = new object();
@@ -4015,6 +4188,16 @@ namespace Rech
       string memory = Recent(heard);
       if (Slogan(memory)) memory = "";
       StringBuilder sb = new StringBuilder();
+      if (Memory)
+      {
+        string archive = ChatLog.Recall(heard);
+        if (archive.Length > 0)
+        {
+          sb.Append("Из чатов, по всем дням:\n");
+          sb.Append(archive);
+          sb.Append("\n");
+        }
+      }
       if (found.Count > 0)
       {
         LastHit = true;
@@ -4034,7 +4217,7 @@ namespace Rech
         sb.Append(memory);
       }
       string all = sb.ToString().Trim();
-      if (all.Length > 1500) all = all.Substring(0, 1500);
+      if (all.Length > 1900) all = all.Substring(0, 1900);
       return all;
     }
 
@@ -4424,7 +4607,7 @@ namespace Rech
       FormClosed += delegate { if (Open == this) Open = null; };
 
       Label lead = new Label();
-      lead.Text = "Книга, миры и гайды с ghostpot.ru — кнопка «С сайта». На вопрос она открывает подходящий кусок, а не всю папку. Свои файлы можно добавить рядом. Короткое «кто ты» берётся из карточки в основном окне.";
+      lead.Text = "Книга, миры и гайды с ghostpot.ru — кнопка «С сайта». Чаты пишутся по дням и не стираются. На вопрос она ищет и в книгах, и во всех днях, а не только в последних фразах.";
       lead.ForeColor = Color.FromArgb(176, 160, 140);
       lead.SetBounds(20, 16, 680, 72);
 
@@ -4482,13 +4665,13 @@ namespace Rech
       };
 
       memory = new CheckBox();
-      memory.Text = "Помнить последние разговоры";
+      memory.Text = "Помнить все разговоры";
       memory.ForeColor = Color.FromArgb(246, 239, 228);
       memory.BackColor = Color.FromArgb(16, 14, 12);
       memory.SetBounds(20, 376, 320, 28);
       memory.Checked = LucyLore.Memory;
       memory.CheckedChanged += delegate { LucyLore.Memory = memory.Checked; };
-      Button forget = Make("Забыть разговоры", false);
+      Button forget = Make("Забыть хвост", false);
       forget.SetBounds(360, 372, 200, 36);
       forget.Click += delegate { LucyLore.Forget(); Fill(); };
 
@@ -8037,6 +8220,7 @@ namespace Rech
       if (message.Fresh && !quiet) SpeakLater(message);
       if (message.Fresh && !quiet && !mercy) ConsiderLucy(message);
       if (message.Fresh && !quiet && (message.Platform == "da" || message.Platform == "boosty")) ThankDonor(message);
+      if (!message.Desk) ChatLog.Write(message.Platform, row.Author, row.Text);
     }
 
     void Forgive(ChatMessage message)
@@ -8128,6 +8312,7 @@ namespace Rech
     {
       if (modBox != null && !modBox.Checked) return false;
       if (message == null || message.Platform == "lucy") return false;
+      if (SiteLink(message.Text)) return false;
       if (Rewards.IsOwn(message.Author)) return false;
       string channel = FirstTwitch();
       if (channel.Length > 0 && string.Equals(message.Author, channel, StringComparison.OrdinalIgnoreCase)) return false;
@@ -8983,6 +9168,15 @@ namespace Rech
         spoken.Append(names[index]);
       }
       return spoken.ToString();
+    }
+
+    static bool SiteLink(string text)
+    {
+      if (text == null) return false;
+      if (text.IndexOf("ghostpot.ru", StringComparison.OrdinalIgnoreCase) < 0) return false;
+      string left = Regex.Replace(text, "https?://\\S*ghostpot\\.ru\\S*", " ", RegexOptions.IgnoreCase);
+      left = Regex.Replace(left, "\\s+", " ").Trim();
+      return left.Length < 40;
     }
 
     bool IsMuted(string author)

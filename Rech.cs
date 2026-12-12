@@ -3075,7 +3075,7 @@ namespace Rech
     }
 
     public static string LastNote = "";
-    public const string Card = "КТО\r\nЯ Люси, мне двадцать пять. Путешествую между игровыми мирами со шрамом на скуле и рысьими ушами, которые достались после стычки с мутировавшей рысью в Пустоши. Отвечаю коротко, с сарказмом и без лишнего пафоса.\r\nБОЛТОВНЯ\r\nЯ на связи. Спроси про место или случай, отвечу по своим записям.\r\nКНИГА\r\nМоя книга называется «Свет на камнях». Это запись моего пути, а не я сама. 53 главы, пролог и три тома. Читать на ghostpot.ru.\r\nСТРИМ\r\nКогда эфир, смотри анонс на ghostpot.ru. Сама я день и час не назначаю.\r\nМУЗЫКА\r\nМои песни слушать на ghostpot.ru. Есть «Едва двадцать лет», «Колония купола» и «Алые ручейки».\r\nДОНАТ\r\nСеанс можно поддержать на boosty.to/ghostpot.";
+    public const string Card = "КТО\r\nЯ Люси, мне двадцать пять. Путешествую между игровыми мирами со шрамом на скуле и рысьими ушами, которые достались после стычки с мутировавшей рысью в Пустоши. Отвечаю коротко, с сарказмом и без лишнего пафоса.\r\nБОЛТОВНЯ\r\nЯ на связи. Спроси про место или случай, отвечу по своим записям.\r\nКНИГА\r\nМоя книга называется «Свет на камнях». Это запись моего пути, а не я сама. 53 главы, пролог и три тома. Читать на ghostpot.ru.\r\nСТРИМ\r\nКогда эфир, смотри анонс на ghostpot.ru. Сама я день и час не назначаю.\r\nМУЗЫКА\r\nНа ghostpot.ru вся моя полка, со всех миров. Я её хозяйка: награда «Заказать песню» включает любую по названию. Нет названия — всё равно ставлю свою, не только из мира, где стою. Чужие ролики не беру.\r\nДОНАТ\r\nСеанс можно поддержать на boosty.to/ghostpot.";
 
     public static string Slice(string facts, string heard)
     {
@@ -6326,7 +6326,7 @@ namespace Rech
       };
       Put(1, loreButton, 36);
       Put(2, MakeCaption("НАГРАДЫ"), 28);
-      Put(2, MakeWrap("Награда «Заказать песню» ставит песню Люси с ghostpot.ru. Можно написать название. Если пусто или такой песни нет, она споёт из текущего мира. Чужие ролики не включаются."), 88);
+      Put(2, MakeWrap("Награда «Заказать песню» ставит любую песню Люси с ghostpot.ru, со всех миров. Можно написать название. Если пусто или такой нет, она берёт другую из всего списка. Чужие ролики не включаются."), 88);
       Put(2, MakeMute("Client ID с dev.twitch.tv"), 18);
       twitchClient = new TextBox();
       StyleBox(twitchClient);
@@ -7112,6 +7112,10 @@ namespace Rech
       {
         string saved = settings.LucyFacts;
         bool oldCard = saved == null || saved.Trim().Length == 0 || saved.IndexOf("Она рысь", StringComparison.Ordinal) >= 0 || saved.IndexOf("не рысь", StringComparison.Ordinal) >= 0 || saved.IndexOf("не читаю список миров", StringComparison.Ordinal) >= 0 || saved.IndexOf("КТО", StringComparison.Ordinal) < 0;
+        if (!oldCard && saved.IndexOf("Есть «Едва двадцать лет»", StringComparison.Ordinal) >= 0)
+        {
+          saved = saved.Replace("Мои песни слушать на ghostpot.ru. Есть «Едва двадцать лет», «Колония купола» и «Алые ручейки».", "На ghostpot.ru вся моя полка, со всех миров. Я её хозяйка: награда «Заказать песню» включает любую по названию. Нет названия — всё равно ставлю свою, не только из мира, где стою. Чужие ролики не беру.");
+        }
         lucyFacts.Text = oldCard ? LucyLocal.Card : saved;
       }
       if (twitchClient != null) twitchClient.Text = settings.TwitchClientId == null ? "" : settings.TwitchClientId;
@@ -13180,6 +13184,7 @@ namespace Rech
       string[] rows = new string[]
       {
         "Ни то|Люси|151|/chronicle/music/nito.mp3",
+        "Плывут облака|Люси|217|/chronicle/music/oblaka.mp3",
         "Сон|Люси|270|/chronicle/music/son.mp3",
         "Сделай это сам|Люси|144|/chronicle/music/sdelay.mp3",
         "Едва двадцать лет|Готика|254|/chronicle/music/edva.mp3",
@@ -13210,6 +13215,7 @@ namespace Rech
         "Sector Unknown|Сектор|236|/chronicle/music/sector.mp3",
         "Сьо, наливай до дна|Сектор|195|/chronicle/music/nalivay.mp3",
         "No One Lives Forever|NOLF|229|/chronicle/music/nolf.mp3",
+        "И стало не так|Space Rangers|224|/chronicle/music/stalo.mp3",
         "Кто не бросает у щита|Азерот|222|/chronicle/music/schit.mp3",
         "В чертогах гор|Азерот|291|/chronicle/music/chertogi.mp3",
         "Каменный пол|Азерот|185|/chronicle/music/hakkar.mp3",
@@ -13222,6 +13228,7 @@ namespace Rech
         "Швейная кураж|Азерот|148|/chronicle/music/shveya.mp3",
         "Жизнь одна, но я стальная|Азерот|225|/chronicle/music/stalnaya.mp3",
         "Плюс пять к броне|Азерот|118|/chronicle/music/trusy.mp3",
+        "Пока ещё держится щит|Азерот|275|/chronicle/music/derzhitsya.mp3",
         "Кроликов лови|Зомбоид|122|/chronicle/music/kroliki.mp3",
         "Лес, а не базар|Зомбоид|172|/chronicle/music/les.mp3",
         "Не робей|Зомбоид|90|/chronicle/music/robey.mp3",
@@ -13308,13 +13315,8 @@ namespace Rech
         return best;
       }
       List<OwnSong> pool = new List<OwnSong>();
-      string live = LucyStage.World;
       int n;
-      for (n = 0; n < all.Length; n++) if (SongWorld(all[n].World, live)) pool.Add(all[n]);
-      if (pool.Count == 0)
-      {
-        for (n = 0; n < all.Length; n++) pool.Add(all[n]);
-      }
+      for (n = 0; n < all.Length; n++) pool.Add(all[n]);
       int at = songSpin;
       songSpin = songSpin + 1;
       if (at < 0) at = 0;

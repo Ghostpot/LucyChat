@@ -104,6 +104,7 @@ namespace Rech
     public bool Fresh;
     public string Icons;
     public string UserId;
+    public string MsgId;
     public bool Reward;
     public string RewardName;
     public bool Desk;
@@ -323,6 +324,7 @@ namespace Rech
     public string Name;
     public int Count;
     public int Bad;
+    public long BadAt;
     public string Tone;
     public string Last;
   }
@@ -445,7 +447,16 @@ namespace Rech
         if (tone.Length > 80) tone = tone.Substring(0, 80);
         person.Tone = tone;
       }
-      if (bad) person.Bad++;
+      if (bad)
+      {
+        if (person.BadAt > 0)
+        {
+          DateTime when = new DateTime(person.BadAt, DateTimeKind.Utc);
+          if ((DateTime.UtcNow - when).TotalMinutes > 45) person.Bad = 0;
+        }
+        person.Bad++;
+        person.BadAt = DateTime.UtcNow.Ticks;
+      }
       return person;
     }
 
@@ -1100,6 +1111,7 @@ namespace Rech
             message.Platform = "twitch";
             message.Author = author;
             message.UserId = parsed.Tag("user-id");
+            message.MsgId = parsed.Tag("id");
             message.Text = text;
             message.Icons = icons;
             message.Ts = Net.ToMs(parsed.Tag("tmi-sent-ts"));
@@ -6601,7 +6613,7 @@ namespace Rech
       modBox = MakeCheck("Люси модерирует чат");
       modBox.Checked = true;
       Put(1, modBox, 28);
-      Put(1, MakeWrap("Мут за запретные слова, бан за спам. Пишет только в чат Twitch. На остальных площадках затыкает у себя. На GoodGame банит, если вписать id и токен помощника."), 72);
+      Put(1, MakeWrap("Сначала только убирает сообщение и говорит быть аккуратнее. Потом минута, две, пять и десять. Если не угомонится — бан. Отвечает злая. На Twitch пишет и наказывает. На GoodGame банит, если вписать id и токен помощника. На остальных площадках затыкает у себя."), 88);
       Put(1, MakeMute("GoodGame: id помощника"), 18);
       ggModId = new TextBox();
       StyleBox(ggModId);
@@ -8228,7 +8240,7 @@ namespace Rech
         mercy = true;
         Forgive(message);
       }
-      else if (message.Fresh && Moderate(message)) quiet = true;
+      else if (message.Fresh && Moderate(message)) return;
       if (Rewards.Hides(message.Text)) quiet = true;
       if (message.Reward || Rewards.IsPicture(message.Text)) quiet = true;
       if (Rewards.Echo(message.Author, message.Text, message.Platform)) return;
@@ -8306,6 +8318,11 @@ namespace Rech
 
     void SayAsLucy(string text)
     {
+      SayAsLucy(text, "");
+    }
+
+    void SayAsLucy(string text, string mood)
+    {
       if (text == null || text.Length == 0) return;
       ThreadPool.QueueUserWorkItem(delegate
       {
@@ -8315,7 +8332,7 @@ namespace Rech
           BeginInvoke(new Action(delegate
           {
             ApplyLucyStage();
-            LucyStage.Show(text);
+            LucyStage.Show(text, mood);
             ChatMessage reply = new ChatMessage();
             reply.Id = "lucy:" + Guid.NewGuid().ToString("N");
             reply.Platform = "lucy";
@@ -8364,27 +8381,28 @@ namespace Rech
       bool spam = Spam.Hit(message.Author, text);
       if (!bad && !spam) return false;
       int strikes = Room.Strike(message.Author);
-      bool ban = spam || strikes >= 2;
-      RememberMute(message.Author);
-      string reason = ban ? "спам" : "запрещённые слова";
+      int seconds = strikes <= 1 ? -1 : strikes == 2 ? 60 : strikes == 3 ? 120 : strikes == 4 ? 300 : strikes == 5 ? 600 : 0;
+      bool hard = seconds == 0;
+      if (hard) RememberMute(message.Author);
+      string reason = spam ? "спам" : "запрещённые слова";
       string who = message.Author == null ? "ты" : message.Author.Trim();
-      string place = PlaceName(message.Platform);
       if (message.Platform == "twitch")
       {
         string userId = message.UserId;
-        int seconds = ban ? 0 : 600;
+        string msgId = message.MsgId;
         ThreadPool.QueueUserWorkItem(delegate
         {
-          Rewards.BotStatus = Rewards.Punish(who, userId, seconds, reason);
+          Rewards.DropTwitch(msgId);
+          if (seconds >= 0) Rewards.BotStatus = Rewards.Punish(who, userId, seconds, reason);
         });
       }
-      else if (message.Platform == "goodgame")
+      else if (message.Platform == "goodgame" && seconds >= 0)
       {
         string userId = message.UserId;
         string room = RoomInput(message.SourceId);
         string modId = ggModId == null ? "" : ggModId.Text.Trim();
         string token = ggModToken == null ? "" : ggModToken.Text.Trim();
-        int minutes = ban ? 0 : 10;
+        int minutes = seconds <= 0 ? 0 : seconds / 60;
         ThreadPool.QueueUserWorkItem(delegate
         {
           Rewards.BotStatus = Rewards.BanGoodgame(modId, token, room, userId, minutes, reason, false);
@@ -8392,11 +8410,20 @@ namespace Rech
       }
       if (lucyState != null)
       {
-        lucyState.Text = message.Platform == "twitch"
-          ? (ban ? "Бан " : "Мут 10 минут ") + who + ". Пишет только в Twitch."
-          : "Заткнула " + who + " (" + place + "). Пишет только в Twitch.";
+        lucyState.Text = strikes <= 1 ? "Убрала сообщение " + who + ". Пока предупреждение."
+          : seconds == 60 ? "Мут " + who + " на минуту."
+          : seconds == 120 ? "Мут " + who + " на две минуты."
+          : seconds == 300 ? "Мут " + who + " на пять минут."
+          : seconds == 600 ? "Мут " + who + " на десять минут."
+          : "Бан " + who + ".";
       }
-      SayAsLucy("@" + who + " с " + place + ", ты в наказании. Шанс есть. Умоляй меня, пресмыкайся и проси разбанить. Подумаю. Может, прощу.");
+      string line = strikes <= 1 ? "@" + who + ", будь аккуратнее. Сообщение убрала."
+        : seconds == 60 ? "@" + who + ", минута. Я уже говорила."
+        : seconds == 120 ? "@" + who + ", две минуты. Угомонись."
+        : seconds == 300 ? "@" + who + ", пять минут. Мне это надоело."
+        : seconds == 600 ? "@" + who + ", десять минут. Дальше будет бан."
+        : "@" + who + ", всё. Бан. Сам напросился.";
+      SayAsLucy(line, "mad");
       return true;
     }
 
@@ -12035,6 +12062,31 @@ namespace Rech
       }
     }
 
+    public static string DropTwitch(string messageId)
+    {
+      if (messageId == null || messageId.Length < 8) return "";
+      if (messageId.IndexOf(' ') >= 0 || messageId.IndexOf(':') >= 0) return "";
+      string token;
+      string nick;
+      string channel;
+      lock (gate)
+      {
+        token = botToken;
+        nick = botLogin;
+        channel = channelName;
+      }
+      if (token == null || token.Length == 0 || channel == null || channel.Length == 0) return "";
+      try
+      {
+        SendIrc(token, nick, channel, "/delete " + messageId);
+        return "";
+      }
+      catch
+      {
+        return "";
+      }
+    }
+
     public static string Punish(string login, string userId, int seconds, string reason)
     {
       return PunishTry(login, userId, seconds, reason, true);
@@ -12080,7 +12132,9 @@ namespace Rech
           ? "{\"data\":{\"user_id\":" + JsonConvert.ToString(userId) + ",\"duration\":" + seconds.ToString(CultureInfo.InvariantCulture) + ",\"reason\":" + JsonConvert.ToString(reason) + "}}"
           : "{\"data\":{\"user_id\":" + JsonConvert.ToString(userId) + ",\"reason\":" + JsonConvert.ToString(reason) + "}}";
         PostAuthed(url, body, token, client);
-        return seconds > 0 ? "Мут " + login + " на 10 минут." : "Бан " + login + ".";
+        if (seconds <= 0) return "Бан " + login + ".";
+        if (seconds <= 60) return "Мут " + login + " на минуту.";
+        return "Мут " + login + " на " + (seconds / 60).ToString(CultureInfo.InvariantCulture) + " мин.";
       }
       catch (Exception ex)
       {
